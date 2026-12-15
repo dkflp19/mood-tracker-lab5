@@ -52,4 +52,26 @@ void main() {
 
     expect(notifications, 1);
   });
+
+  test('updateNote changes one note in the state and in the repository', () {
+    final before = container.read(moodEntriesProvider);
+
+    container.read(moodEntriesProvider.notifier).updateNote('a', 'New note');
+
+    final after = container.read(moodEntriesProvider);
+    expect(after, isNot(same(before))); // a new list
+    expect(after.map((e) => e.id), ['b', 'a']); // same order, no duplicate
+    expect(findEntry(after, 'a')!.note, 'New note'); // in the state
+    expect(findEntry(repository.getAll(), 'a')!.note, 'New note'); // stored
+    expect(findEntry(after, 'a')!.score, 5); // unchanged
+    expect(findEntry(after, 'a')!.createdAt, DateTime(2026, 11, 1, 9));
+  });
+
+  test('updateNote with an unknown ID changes nothing', () {
+    final before = container.read(moodEntriesProvider);
+
+    container.read(moodEntriesProvider.notifier).updateNote('nope', 'x');
+
+    expect(container.read(moodEntriesProvider), same(before));
+  });
 }

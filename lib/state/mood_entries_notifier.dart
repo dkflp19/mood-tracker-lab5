@@ -40,4 +40,15 @@ class MoodEntriesNotifier extends Notifier<List<MoodEntry>> {
     // place is still the same object, so nobody would be told.
     state = [entry, ...state];
   }
+
+  /// Changes the note of one entry (null removes it). An unknown ID changes
+  /// nothing.
+  void updateNote(String id, String? note) {
+    final old = findEntry(state, id);
+    if (old == null) return; // repository.update throws for an unknown ID
+    final repository = ref.read(moodRepositoryProvider);
+    final updated = repository.update(old.copyWith(note: note));
+    // A new list in the same order, with only that entry replaced.
+    state = [for (final entry in state) entry.id == id ? updated : entry];
+  }
 }
