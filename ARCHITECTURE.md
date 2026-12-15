@@ -33,7 +33,7 @@ Screens use `go_router` to navigate; widgets do not navigate, they report taps t
 | State | Owner | Why there |
 |---|---|---|
 | The list of entries every screen shows | `MoodEntriesNotifier`, through `moodEntriesProvider` | The history, the summary and the detail must agree |
-| Stored entries, new IDs and creation times | `InMemoryMoodRepository`, through `moodRepositoryProvider` | The data boundary; the course backend takes its place in Lecture 6. `update(entry)` replaces a stored entry with the same ID; it is ready for Lab 5 and nothing calls it yet |
+| Stored entries, new IDs and creation times | `InMemoryMoodRepository`, through `moodRepositoryProvider` | The data boundary; the course backend takes its place in Lecture 6. `update(entry)` replaces a stored entry with the same ID; `MoodEntriesNotifier.updateNote` calls it |
 | The chosen score, the note being typed, the form key | `MoodEntryForm`'s `State` | Only the form needs them until the user saves |
 | The current address | go_router | Holds only an ID, never a copy of an entry |
 
@@ -49,6 +49,13 @@ save:   MoodEntryForm.onSubmit(score, note)         (on /new)
           -> repository.add(...)                    (gives the ID and createdAt)
           -> state = [entry, ...state]              (a new list)
           -> context.go('/'): the history shows the new list
+
+edit:   Save note on EntryDetailScreen (/entries/<id>)
+          -> validateNote passes; note = text.trim(), empty -> null
+          -> ref.read(moodEntriesProvider.notifier).updateNote(id, note)
+          -> repository.update(entry.copyWith(note: note))   (stored)
+          -> state = [same list with that one entry replaced] (a new list)
+          -> screens that ref.watch(moodEntriesProvider) rebuild: detail + history
 
 open:   MoodCard.onTap -> context.go('/entries/<id>')
           -> EntryDetailScreen(entryId) -> findEntry(entries, entryId)
